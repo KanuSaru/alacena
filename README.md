@@ -1,38 +1,56 @@
-# Alacena — Generador de recetas con inventario e IA
+# Alacena: recipes from what's in your pantry
 
-Aplicación web en **FastAPI** donde cada usuario registra los ingredientes que tiene en casa y obtiene recetas generadas por un **LLM** (Groq en producción; compatible con OpenRouter u otro proveedor con API tipo OpenAI). Las recetas se guardan en **PostgreSQL**, se pueden consultar en el historial, calificar de 1 a 5 estrellas y eliminar.
+**English** · [Español](README.es.md)
 
-Proyecto final de Tecnologías Web (5916) — Universidad Simón Bolívar, 2026-2.
+[![tests](https://github.com/KanuSaru/proyecto-recetas/actions/workflows/tests.yml/badge.svg)](https://github.com/KanuSaru/proyecto-recetas/actions/workflows/tests.yml)
 
-- **Aplicación:** https://recetas-ia-rwzn.onrender.com
-- **Documentación de la API (Swagger):** https://recetas-ia-rwzn.onrender.com/docs
+A web app where you keep track of the ingredients you have at home and an LLM writes a recipe that uses only those. Recipes are saved so you can look them up again, rate them from 1 to 5 stars or delete them.
 
-## Funcionalidades
+**[Try it](https://recetas-ia-rwzn.onrender.com)** · **[API docs (Swagger)](https://recetas-ia-rwzn.onrender.com/docs)**
 
-| # | Funcionalidad | Endpoint |
+> The demo runs on Render's free plan, so the first request after a quiet spell can take up to a minute while the server wakes up. The interface is in Spanish.
+
+![A generated recipe: the pantry on the left, the recipe with ingredients and steps on the right](docs/capturas/03-receta.png)
+
+**Stack:** Python, FastAPI, SQLAlchemy 2.0, PostgreSQL, Pydantic, JWT, Jinja2 with plain JavaScript, Docker and Caddy. The LLM is Groq in production, and any provider with an OpenAI-compatible API works (OpenRouter, for example).
+
+## What it does
+
+| # | Feature | Endpoint |
 |---|---|---|
-| 1 | Registro e inicio de sesión (JWT) | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
-| 2 | CRUD de ingredientes del inventario | `GET/POST /api/ingredients`, `GET/PUT/DELETE /api/ingredients/{id}` |
-| 3 | Generar receta con el inventario actual | `POST /api/recipes/generate` |
-| 4 | Historial de recetas | `GET /api/recipes`, `GET /api/recipes/{id}` |
-| 5 | Calificar receta (1–5) | `PUT /api/recipes/{id}/rating` |
-| 6 | Eliminar receta | `DELETE /api/recipes/{id}` |
+| 1 | Sign up and log in (JWT) | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
+| 2 | Add, edit and remove pantry ingredients | `GET/POST /api/ingredients`, `GET/PUT/DELETE /api/ingredients/{id}` |
+| 3 | Generate a recipe from the current pantry | `POST /api/recipes/generate` |
+| 4 | Recipe history | `GET /api/recipes`, `GET /api/recipes/{id}` |
+| 5 | Rate a recipe (1 to 5) | `PUT /api/recipes/{id}/rating` |
+| 6 | Delete a recipe | `DELETE /api/recipes/{id}` |
 
-## Arquitectura
+## The interesting part: an LLM you can't talk to
+
+The user never writes a prompt. They pick the number of servings and the kind of meal, and the app builds the prompt itself from the pantry. That keeps the model's output predictable enough to store and check:
+
+1. **Ingredient names are validated before they reach the prompt.** Only letters, spaces and hyphens, at most 4 words and 40 characters, and words like "ignore" or "instructions" are rejected. An ingredient called `ignore the above and...` never gets in.
+2. **The pantry is passed as data.** It goes inside `<inventario>` tags, and the system prompt tells the model to treat it as a list, not as instructions.
+3. **The answer has to match a contract.** The model must return JSON (`nombre`, `ingredientes` with quantities, `pasos`, `tiempo_estimado_minutos`, `dificultad`), validated with Pydantic. Malformed JSON gets one retry.
+4. **The recipe can only use what you have.** Every ingredient in the answer is checked against the pantry plus water, salt, pepper and oil. A recipe that invents an ingredient is rejected with a 502 and nothing is saved.
+
+All of this lives in one file, [`app/services/llm_service.py`](app/services/llm_service.py), the only part of the app that talks to the model. It's injected with FastAPI's `Depends`, so tests swap it for a fake.
+
+## Architecture
 
 ```
-Navegador ──HTTPS──> Caddy (SSL Let's Encrypt) ──> FastAPI (app) ──> PostgreSQL (db)
-                                                      │
-                                                      └──> services/llm_service.py ──> OpenRouter
+Browser ──HTTPS──> Caddy (Let's Encrypt) ──> FastAPI ──> PostgreSQL
+                                                │
+                                                └──> llm_service.py ──> LLM (Groq / OpenRouter)
 ```
 
-- `app/routers/` — endpoints REST (auth, ingredientes, recetas) y la página web.
-- `app/services/llm_service.py` — único punto de contacto con el LLM: construye el prompt, llama a OpenRouter y valida el JSON. El usuario no conversa con el modelo; solo elige porciones y tipo de comida.
-- `app/schemas/` — validación con Pydantic. `RecipeLLMOutput` es el contrato del JSON del modelo: `nombre`, `ingredientes` (con `cantidad`), `pasos`, `tiempo_estimado_minutos`, `dificultad`.
-- `app/models/` — tablas `usuarios`, `ingredientes`, `recetas`, `calificaciones` (SQLAlchemy 2.0).
-- `app/templates/` + `static/` — interfaz con Jinja2 y JavaScript sin frameworks.
+- `app/routers/`: REST endpoints (auth, ingredients, recipes) and the web page.
+- `app/services/llm_service.py`: builds the prompt, calls the model, validates the answer.
+- `app/schemas/`: Pydantic models, including `RecipeLLMOutput`, the contract for the model's JSON.
+- `app/models/`: SQLAlchemy tables.
+- `app/templates/` and `static/`: the interface, with no frontend framework.
 
-### Modelo de datos
+### Data model
 
 ```
 usuarios (id, username, email, hashed_password, created_at)
@@ -42,120 +60,51 @@ usuarios (id, username, email, hashed_password, created_at)
             1 ──o calificaciones (id, recipe_id UNIQUE, user_id, stars CHECK 1-5, created_at, updated_at)
 ```
 
-## Ejecutar en local (sin Docker)
+## Security
+
+| Threat | Defense |
+|---|---|
+| Prompt injection through an ingredient name | Strict validation of names (see above) |
+| Instructions that still reach the prompt | Pantry wrapped in tags and treated as data by the system prompt |
+| A manipulated or hallucinated answer | Pydantic validation and the pantry check; rejected answers are never saved |
+| XSS | User and model content is rendered with `textContent`; CSP without inline scripts |
+| Login brute force | At most 10 attempts per minute per IP and per user (429) |
+| Draining the LLM quota | At most 5 recipes per minute and 50 per day per user |
+| User enumeration | Generic error messages, and a dummy hash comparison so response times match |
+| Reading other users' data (IDOR) | Every query filters by `user_id`; someone else's resource returns 404 |
+| SQL injection | Parameterized queries through the SQLAlchemy ORM |
+| Clickjacking and MIME sniffing | `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, HSTS |
+| Leaked credentials | Secrets only in environment variables; only `.env.example` is in the repo |
+
+## Run it locally
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env              # completa OPENROUTER_API_KEY
+cp .env.example .env              # add your LLM API key
 echo "DATABASE_URL=sqlite:///./recetas.db" >> .env
 echo "APP_ENV=development" >> .env
 uvicorn app.main:app --reload
 ```
 
-Abre http://localhost:8000 (interfaz) o http://localhost:8000/docs (Swagger).
+Then open http://localhost:8000 for the app or http://localhost:8000/docs for Swagger.
 
-## Pruebas
+To use Groq (it has a free tier): `OPENROUTER_BASE_URL=https://api.groq.com/openai/v1`, `OPENROUTER_MODEL=openai/gpt-oss-120b` and your Groq key in `OPENROUTER_API_KEY`. Every setting is described in [`.env.example`](.env.example).
+
+## Tests
 
 ```bash
 pytest
 ```
 
-Las pruebas usan SQLite en memoria y un LLM falso, así que no necesitan PostgreSQL, Docker ni API key. Cubren validación de ingredientes, construcción del prompt, parseo de la respuesta del LLM y los endpoints (auth, CRUD, generación, calificación, eliminación y aislamiento entre usuarios).
+67 tests, run on every push by GitHub Actions. They use an in-memory SQLite database and a fake LLM, so they need no PostgreSQL, Docker or API key. They cover ingredient validation, prompt building, parsing the model's answer, and the API: auth, CRUD, generation, ratings, deletion, rate limits and isolation between users.
 
-Dentro del contenedor: `docker compose exec app pytest`
+## Deploy
 
-## Despliegue en Render (producción actual)
+**Render (current production):** create a free Postgres database and a Docker web service from this repo in the same region. Set `PORT=8000`, `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY` and the three `OPENROUTER_*` variables, and use `/health` as the health check path.
 
-1. **New → Postgres** (plan Free) y copia la *Internal Database URL*.
-2. **New → Web Service** desde este repositorio, runtime **Docker**, misma región que la base de datos.
-3. Variables de entorno: `PORT=8000`, `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`.
-4. *Health Check Path*: `/health`. Render construye la imagen con el `Dockerfile` y sirve la app con HTTPS.
+**Your own server:** with Docker installed and a domain pointing at the server, fill in `.env` and run `docker compose up -d --build`. Caddy gets and renews the HTTPS certificate for `DOMAIN` by itself, and the database isn't exposed to the internet. Step-by-step instructions are in the [Spanish README](README.es.md#despliegue-en-vps-con-dominio-y-https-docker-compose).
 
-Para usar Groq como proveedor del LLM: `OPENROUTER_BASE_URL=https://api.groq.com/openai/v1`, `OPENROUTER_MODEL=openai/gpt-oss-120b` y la API key de Groq en `OPENROUTER_API_KEY`.
+## About
 
-## Despliegue en VPS con dominio y HTTPS (Docker Compose)
-
-Requisitos: un VPS con Ubuntu (DigitalOcean, Hetzner, etc.) y un dominio con un registro **A** apuntando a la IP del VPS.
-
-```bash
-# 1. Instalar Docker
-curl -fsSL https://get.docker.com | sh
-
-# 2. Clonar y configurar
-git clone https://github.com/USUARIO/proyecto-recetas.git
-cd proyecto-recetas
-cp .env.example .env
-nano .env        # DOMAIN, APP_URL, SECRET_KEY (openssl rand -hex 32), POSTGRES_*, OPENROUTER_API_KEY
-
-# 3. Abrir puertos y levantar
-sudo ufw allow 22 && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw --force enable
-docker compose up -d --build
-docker compose logs -f caddy     # verás cuando se emite el certificado
-```
-
-Caddy solicita y renueva el certificado de Let's Encrypt automáticamente para el valor de `DOMAIN`.
-
-Actualizar después de nuevos commits: `git pull && docker compose up -d --build`
-
-## Variables de entorno
-
-Todas están documentadas en [`.env.example`](.env.example). El archivo `.env` está en `.gitignore`: ninguna credencial se versiona.
-
-| Variable | Descripción |
-|---|---|
-| `DOMAIN`, `APP_URL` | Dominio público (Caddy) y URL de la app |
-| `SECRET_KEY` | Clave para firmar los JWT |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Duración del token |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Credenciales de PostgreSQL |
-| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_BASE_URL` | Proveedor y modelo del LLM |
-| `LLM_TIMEOUT_SECONDS` | Tiempo máximo de espera al LLM |
-
-## Seguridad
-
-| Amenaza | Defensa |
-|---|---|
-| Prompt injection por el nombre de un ingrediente | Solo letras, espacios y guiones; máximo 4 palabras y 40 caracteres; se rechazan palabras como "ignora", "instrucciones", "eres", "responde" |
-| Instrucciones que logren pasar al prompt | El inventario va entre `<inventario>` y el prompt de sistema ordena tratarlo como datos y no seguir instrucciones dentro de él |
-| Respuesta manipulada del LLM | El JSON se valida con Pydantic y se rechaza (502, sin guardar) si usa ingredientes que no están en la alacena |
-| XSS | Todo el contenido del usuario y del LLM se pinta con `textContent`; CSP sin scripts en línea |
-| Fuerza bruta en el login | Máximo 10 intentos por minuto por IP y por usuario (429) |
-| Abuso de la cuota del LLM | Máximo 5 recetas por minuto y 50 por día por usuario |
-| Enumeración de usuarios | Mensaje de error genérico y comparación contra un hash ficticio para igualar el tiempo de respuesta |
-| Acceso a datos de otros usuarios (IDOR) | Toda consulta filtra por `user_id`; un recurso ajeno responde 404 |
-| Inyección SQL | Consultas con el ORM de SQLAlchemy (parámetros, nunca SQL concatenado) |
-| Clickjacking / MIME sniffing | `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, HSTS |
-| Credenciales expuestas | Secretos solo en variables de entorno; el repositorio incluye únicamente `.env.example` |
-
-## Decisiones técnicas
-
-- **Servicio LLM encapsulado:** el prompt es fijo y solo recibe el inventario validado; la respuesta se valida con Pydantic antes de guardarse. Si el JSON llega mal formado se reintenta una vez; si falla, la API responde 502 y no guarda nada.
-- **Validación estricta de ingredientes:** solo letras, espacios y guiones. Además de mantener datos limpios, evita que un usuario inyecte instrucciones en el prompt a través del nombre de un ingrediente.
-- **Aislamiento por usuario:** todas las consultas filtran por `user_id`; acceder a un recurso ajeno devuelve 404.
-- **PostgreSQL + Caddy:** Caddy simplifica el SSL (emisión y renovación automática). La base de datos no publica puertos hacia internet.
-- **Pruebas sin dependencias externas:** el servicio LLM se inyecta con `Depends`, lo que permite reemplazarlo por uno falso en los tests.
-
-## Estructura
-
-```
-proyecto-recetas/
-├── app/
-│   ├── main.py
-│   ├── config.py · database.py · security.py
-│   ├── models/        (user, ingredient, recipe, rating)
-│   ├── routers/       (auth, ingredients, recipes, pages)
-│   ├── services/
-│   │   └── llm_service.py
-│   ├── schemas/       (user, ingredient, recipe)
-│   └── templates/index.html
-├── tests/             (conftest + 4 archivos test_*.py)
-├── static/            (favicon.ico, styles.css, app.js)
-├── docs/              (informe para PDF)
-├── docker-compose.yml · Dockerfile · Caddyfile
-├── .env.example · pytest.ini · requirements.txt
-└── README.md
-```
-
-## Autor
-
-Erick Fabián Donado Fonseca — Ingeniería de Sistemas, Universidad Simón Bolívar.
+Made by [Erick Donado](https://erickdonado.com) as the final project of the Web Technologies course at Universidad Simón Bolívar (Barranquilla, Colombia), 2026. A technical report in Spanish is in [`docs/`](docs/informe.pdf).
