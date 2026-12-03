@@ -6,7 +6,7 @@
 
 A web app where you keep track of the ingredients you have at home and an LLM writes a recipe that uses only those. Recipes are saved so you can look them up again, rate them from 1 to 5 stars or delete them.
 
-**[Try it](https://recetas-ia-rwzn.onrender.com)** · **[API docs (Swagger)](https://recetas-ia-rwzn.onrender.com/docs)**
+**[Try it](https://alacena.erickdonado.com)** · **[API docs (Swagger)](https://alacena.erickdonado.com/docs)**
 
 > The demo runs on Render's free plan, so the first request after a quiet spell can take up to a minute while the server wakes up.
 
