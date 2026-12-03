@@ -14,7 +14,7 @@ COPY static ./static
 COPY tests ./tests
 COPY pytest.ini .
 
-# Ejecutar como usuario sin privilegios
+# Run as an unprivileged user
 RUN useradd --create-home appuser && chown -R appuser /code
 USER appuser
 
@@ -23,5 +23,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
 
-# --proxy-headers: respeta X-Forwarded-Proto de Caddy (HTTPS)
+# --proxy-headers: trusts X-Forwarded-Proto from Caddy (HTTPS)
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

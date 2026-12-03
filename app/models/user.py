@@ -7,6 +7,7 @@ from app.database import Base
 
 
 class User(Base):
+    # The table name stays in Spanish so the production database needs no migration
     __tablename__ = "usuarios"
 
     id: Mapped[int] = mapped_column(primary_key=True)

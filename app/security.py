@@ -1,4 +1,4 @@
-"""Hash de contraseñas (bcrypt) y autenticación con JWT."""
+"""Password hashing (bcrypt) and JWT authentication."""
 
 from datetime import datetime, timedelta, timezone
 
@@ -19,7 +19,7 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
-DUMMY_HASH = hash_password("contrasena-ficticia-para-tiempo-constante")
+DUMMY_HASH = hash_password("dummy-password-for-constant-time")
 
 
 def verify_password(password: str, hashed: str) -> bool:
@@ -44,7 +44,7 @@ def get_current_user(
 ) -> User:
     credentials_error = HTTPException(
         status_code=401,
-        detail="Credenciales inválidas o sesión expirada",
+        detail="Invalid credentials or expired session",
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:

@@ -12,7 +12,7 @@ venv/
 .coverage
 htmlcov/
 
-# Bases de datos locales
+# Local databases
 *.db
 *.sqlite3
 

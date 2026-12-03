@@ -1,4 +1,4 @@
-"""Pruebas de la construcción del prompt enviado al LLM."""
+"""Tests for the prompt sent to the LLM."""
 
 from types import SimpleNamespace
 
@@ -11,32 +11,32 @@ def _ing(name, quantity, unit):
     return SimpleNamespace(name=name, quantity=quantity, unit=unit)
 
 
-def test_prompt_tiene_mensaje_de_sistema_y_de_usuario():
-    messages = build_prompt([_ing("arroz", 500, "g")])
+def test_prompt_has_a_system_and_a_user_message():
+    messages = build_prompt([_ing("rice", 500, "g")])
     assert [m["role"] for m in messages] == ["system", "user"]
     assert messages[0]["content"] == SYSTEM_PROMPT
 
 
-def test_prompt_incluye_todo_el_inventario_con_cantidades():
-    inventory = [_ing("arroz", 500, "g"), _ing("huevo", 6, "unidad"), _ing("leche", 1.5, "l")]
-    user_prompt = build_prompt(inventory)[1]["content"]
-    assert "- arroz: 500 g" in user_prompt
-    assert "- huevo: 6 unidad" in user_prompt
-    assert "- leche: 1.5 l" in user_prompt
+def test_prompt_lists_the_whole_pantry_with_amounts():
+    pantry = [_ing("rice", 500, "g"), _ing("egg", 6, "unit"), _ing("milk", 1.5, "l")]
+    user_prompt = build_prompt(pantry)[1]["content"]
+    assert "- rice: 500 g" in user_prompt
+    assert "- egg: 6 unit" in user_prompt
+    assert "- milk: 1.5 l" in user_prompt
 
 
-def test_prompt_incluye_porciones_y_tipo_de_comida():
-    user_prompt = build_prompt([_ing("arroz", 1, "kg")], servings=4, meal_type="cena")[1]["content"]
-    assert "Porciones: 4" in user_prompt
-    assert "Tipo de comida: cena" in user_prompt
+def test_prompt_includes_servings_and_meal():
+    user_prompt = build_prompt([_ing("rice", 1, "kg")], servings=4, meal_type="dinner")[1]["content"]
+    assert "Servings: 4" in user_prompt
+    assert "Meal: dinner" in user_prompt
 
 
-def test_prompt_exige_json_con_todos_los_campos():
-    for field in ("nombre", "ingredientes", "cantidad", "pasos", "tiempo_estimado_minutos", "dificultad"):
+def test_prompt_asks_for_json_with_every_field():
+    for field in ("title", "ingredients", "quantity", "steps", "time_minutes", "difficulty"):
         assert f'"{field}"' in SYSTEM_PROMPT
     assert "JSON" in SYSTEM_PROMPT
 
 
-def test_prompt_sin_ingredientes_lanza_error():
+def test_prompt_without_ingredients_raises():
     with pytest.raises(ValueError):
         build_prompt([])

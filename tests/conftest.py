@@ -1,14 +1,14 @@
-"""Configuración común de pytest.
+"""Shared pytest setup.
 
-Las pruebas usan SQLite en memoria y un LLM falso: no necesitan PostgreSQL,
-Docker ni una API key, y nunca consumen créditos de OpenRouter.
+The tests use in-memory SQLite and a fake LLM: they need no PostgreSQL,
+Docker or API key, and never spend LLM credits.
 """
 
 import os
 
-# Debe definirse ANTES de importar la aplicación
+# Must be set BEFORE the app is imported
 os.environ["DATABASE_URL"] = "sqlite://"
-os.environ["SECRET_KEY"] = "clave-de-pruebas-con-longitud-suficiente-0123456789"
+os.environ["SECRET_KEY"] = "test-key-that-is-long-enough-0123456789"
 os.environ["APP_ENV"] = "test"
 os.environ["OPENROUTER_API_KEY"] = ""
 
@@ -18,26 +18,26 @@ import pytest  # noqa: E402
 
 SAMPLE_LLM_RESPONSE = json.dumps(
     {
-        "nombre": "Arroz con pollo casero",
-        "ingredientes": [
-            {"nombre": "arroz", "cantidad": "200 g"},
-            {"nombre": "pollo", "cantidad": "300 g"},
-            {"nombre": "cebolla", "cantidad": "1 unidad"},
+        "title": "Homemade chicken and rice",
+        "ingredients": [
+            {"name": "rice", "quantity": "200 g"},
+            {"name": "chicken", "quantity": "300 g"},
+            {"name": "onion", "quantity": "1 unit"},
         ],
-        "pasos": [
-            "Sofríe la cebolla picada en una olla con aceite.",
-            "Agrega el pollo en trozos y dóralo.",
-            "Añade el arroz y 400 ml de agua con sal; cocina tapado 20 minutos.",
+        "steps": [
+            "Fry the chopped onion in a pot with oil.",
+            "Add the chicken in pieces and brown it.",
+            "Add the rice and 400 ml of salted water; cook covered for 20 minutes.",
         ],
-        "tiempo_estimado_minutos": 40,
-        "dificultad": "fácil",
+        "time_minutes": 40,
+        "difficulty": "easy",
     },
     ensure_ascii=False,
 )
 
 
 class FakeLLMService:
-    """Sustituye al LLM real en las pruebas de la API."""
+    """Stands in for the real LLM in the API tests."""
 
     model = "fake/model"
 
@@ -84,8 +84,8 @@ def fake_llm(client):
     return fake
 
 
-def auth_headers(client, username="erick", password="clave-segura-123", email=None):
-    """Registra un usuario, inicia sesión y devuelve el header Authorization."""
+def auth_headers(client, username="erick", password="safe-password-123", email=None):
+    """Registers a user, signs in and returns the Authorization header."""
     email = email or f"{username}@example.com"
     client.post(
         "/api/auth/register",

@@ -1,5 +1,5 @@
-# Caddy obtiene y renueva automáticamente el certificado SSL de Let's Encrypt
-# para el dominio definido en la variable DOMAIN del archivo .env
+# Caddy gets and renews the Let's Encrypt TLS certificate automatically
+# for the domain set in the DOMAIN variable of the .env file
 {$DOMAIN} {
 	encode gzip
 	reverse_proxy app:8000

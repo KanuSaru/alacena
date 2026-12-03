@@ -16,15 +16,15 @@ class UserCreate(BaseModel):
     def validate_email(cls, value: str) -> str:
         value = value.strip().lower()
         if not EMAIL_RE.match(value):
-            raise ValueError("Correo electrónico inválido")
+            raise ValueError("Invalid email address")
         return value
 
     @field_validator("password")
     @classmethod
     def validate_password(cls, value: str) -> str:
-        # bcrypt solo usa los primeros 72 bytes
+        # bcrypt only uses the first 72 bytes
         if len(value.encode("utf-8")) > 72:
-            raise ValueError("La contraseña es demasiado larga")
+            raise ValueError("The password is too long")
         return value
 
 

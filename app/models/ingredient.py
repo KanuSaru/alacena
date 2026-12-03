@@ -7,6 +7,7 @@ from app.database import Base
 
 
 class Ingredient(Base):
+    # Table and constraint names stay in Spanish so the production database needs no migration
     __tablename__ = "ingredientes"
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_ingrediente_usuario_nombre"),

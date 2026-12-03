@@ -1,68 +1,82 @@
-"""Esquemas de recetas.
+"""Recipe schemas.
 
-`RecipeLLMOutput` es el contrato del JSON que debe devolver el LLM. Si la
-respuesta no cumple este esquema, se rechaza y no se guarda en la BD.
+`RecipeLLMOutput` is the contract for the JSON the LLM must return. A reply
+that doesn't match it is rejected and never saved.
+
+Recipes saved before the app switched to English store Spanish keys
+("nombre", "cantidad") and Spanish difficulty values ("fácil"). The aliases
+below read both, so old recipes keep showing correctly with no migration.
 """
 
 import re
 from datetime import datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
-Difficulty = Literal["fácil", "media", "difícil"]
+Difficulty = Literal["easy", "medium", "hard"]
 
 _DIFFICULTY_ALIASES = {
-    "facil": "fácil",
-    "fácil": "fácil",
-    "baja": "fácil",
-    "sencilla": "fácil",
-    "easy": "fácil",
-    "media": "media",
-    "medio": "media",
-    "intermedia": "media",
-    "intermedio": "media",
-    "moderada": "media",
-    "medium": "media",
-    "dificil": "difícil",
-    "difícil": "difícil",
-    "alta": "difícil",
-    "avanzada": "difícil",
-    "hard": "difícil",
+    "easy": "easy",
+    "simple": "easy",
+    "beginner": "easy",
+    "low": "easy",
+    "medium": "medium",
+    "moderate": "medium",
+    "intermediate": "medium",
+    "hard": "hard",
+    "difficult": "hard",
+    "advanced": "hard",
+    "high": "hard",
+    # Spanish: values saved before the switch to English
+    "facil": "easy",
+    "fácil": "easy",
+    "media": "medium",
+    "medio": "medium",
+    "dificil": "hard",
+    "difícil": "hard",
 }
 
 
-class RecipeIngredient(BaseModel):
-    nombre: str = Field(min_length=1, max_length=80)
-    cantidad: str = Field(min_length=1, max_length=40)
+def normalize_difficulty(value):
+    if isinstance(value, str):
+        key = value.strip().lower()
+        if key in _DIFFICULTY_ALIASES:
+            return _DIFFICULTY_ALIASES[key]
+    return value
 
-    @field_validator("cantidad", mode="before")
+
+class RecipeIngredient(BaseModel):
+    name: str = Field(min_length=1, max_length=80, validation_alias=AliasChoices("name", "nombre"))
+    quantity: str = Field(min_length=1, max_length=40, validation_alias=AliasChoices("quantity", "cantidad"))
+
+    @field_validator("quantity", mode="before")
     @classmethod
     def quantity_to_text(cls, value):
-        # El modelo a veces devuelve números (200) en lugar de texto ("200 g")
+        # Models sometimes return a number (200) instead of text ("200 g")
         if isinstance(value, (int, float)):
             return str(value)
         return value.strip() if isinstance(value, str) else value
 
-    @field_validator("nombre")
+    @field_validator("name")
     @classmethod
     def strip_name(cls, value: str) -> str:
         return value.strip()
 
 
 class RecipeLLMOutput(BaseModel):
-    nombre: str = Field(min_length=3, max_length=150)
-    ingredientes: list[RecipeIngredient] = Field(min_length=1, max_length=30)
-    pasos: list[str] = Field(min_length=1, max_length=30)
-    tiempo_estimado_minutos: int = Field(gt=0, le=1440)
-    dificultad: Difficulty
+    title: str = Field(min_length=3, max_length=150)
+    ingredients: list[RecipeIngredient] = Field(min_length=1, max_length=30)
+    steps: list[str] = Field(min_length=1, max_length=30)
+    time_minutes: int = Field(gt=0, le=1440)
+    difficulty: Difficulty
 
-    @field_validator("nombre")
+    @field_validator("title")
     @classmethod
     def strip_title(cls, value: str) -> str:
         return value.strip()
 
-    @field_validator("pasos", mode="before")
+    @field_validator("steps", mode="before")
     @classmethod
     def clean_steps(cls, value):
         if not isinstance(value, list):
@@ -70,44 +84,49 @@ class RecipeLLMOutput(BaseModel):
         cleaned = []
         for step in value:
             if not isinstance(step, str):
-                raise ValueError("Cada paso debe ser texto")
-            # Quita numeraciones como "1. " o "Paso 2: " que algunos modelos agregan
-            step = re.sub(r"^\s*(paso\s*)?\d+\s*[.):-]\s*", "", step, flags=re.I).strip()
+                raise ValueError("Each step must be text")
+            # Drop numbering such as "1. " or "Step 2: " that some models add
+            step = re.sub(r"^\s*(step\s*)?\d+\s*[.):-]\s*", "", step, flags=re.I).strip()
             if len(step) > 500:
-                raise ValueError("Paso demasiado largo")
+                raise ValueError("Step is too long")
             if step:
                 cleaned.append(step)
         return cleaned
 
-    @field_validator("tiempo_estimado_minutos", mode="before")
+    @field_validator("time_minutes", mode="before")
     @classmethod
     def parse_minutes(cls, value):
-        # Acepta 30, "30" o "30 minutos"
+        # Accepts 30, "30" or "30 minutes"
         if isinstance(value, str):
             match = re.search(r"\d+", value)
             if not match:
-                raise ValueError("Tiempo estimado inválido")
+                raise ValueError("Invalid time estimate")
             return int(match.group())
         return value
 
-    @field_validator("dificultad", mode="before")
+    @field_validator("difficulty", mode="before")
     @classmethod
-    def normalize_difficulty(cls, value):
-        if isinstance(value, str):
-            key = value.strip().lower()
-            if key in _DIFFICULTY_ALIASES:
-                return _DIFFICULTY_ALIASES[key]
-        return value
+    def normalize(cls, value):
+        return normalize_difficulty(value)
 
 
-MealType = Literal["desayuno", "almuerzo", "cena", "merienda", "postre"]
+MealType = Literal["breakfast", "lunch", "dinner", "snack", "dessert"]
+
+_MEAL_ALIASES = {"desayuno": "breakfast", "almuerzo": "lunch", "cena": "dinner", "merienda": "snack", "postre": "dessert"}
 
 
 class RecipeGenerateRequest(BaseModel):
-    """Opciones estructuradas para generar la receta (no es texto libre: no es un chatbot)."""
+    """Structured options for generating a recipe (not free text: this is not a chatbot)."""
 
     servings: int = Field(default=2, ge=1, le=12)
     meal_type: Optional[MealType] = None
+
+    @field_validator("meal_type", mode="before")
+    @classmethod
+    def accept_spanish(cls, value):
+        if isinstance(value, str):
+            return _MEAL_ALIASES.get(value.strip().lower(), value.strip().lower())
+        return value
 
 
 class RecipeOut(BaseModel):
@@ -120,6 +139,11 @@ class RecipeOut(BaseModel):
     difficulty: str
     rating: Optional[int] = None
     created_at: datetime | None = None
+
+    @field_validator("difficulty", mode="before")
+    @classmethod
+    def normalize(cls, value):
+        return normalize_difficulty(value)
 
 
 class RatingCreate(BaseModel):

@@ -12,13 +12,13 @@ from app.schemas.ingredient import (
 )
 from app.security import get_current_user
 
-router = APIRouter(prefix="/api/ingredients", tags=["Ingredientes"])
+router = APIRouter(prefix="/api/ingredients", tags=["Ingredients"])
 
 
 def _get_owned(db: Session, user: User, ingredient_id: int) -> Ingredient:
     ingredient = db.get(Ingredient, ingredient_id)
     if ingredient is None or ingredient.user_id != user.id:
-        raise HTTPException(status_code=404, detail="Ingrediente no encontrado")
+        raise HTTPException(status_code=404, detail="Ingredient not found")
     return ingredient
 
 
@@ -31,7 +31,7 @@ def _name_taken(db: Session, user: User, name: str, exclude_id: int | None = Non
 
 @router.get("", response_model=list[IngredientOut])
 def list_ingredients(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """Lista el inventario del usuario en orden alfabético."""
+    """Lists the user's pantry in alphabetical order."""
     return db.scalars(
         select(Ingredient).where(Ingredient.user_id == user.id).order_by(Ingredient.name)
     ).all()
@@ -43,15 +43,15 @@ def create_ingredient(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Agrega un ingrediente al inventario."""
+    """Adds an ingredient to the pantry."""
     total = db.scalar(select(func.count(Ingredient.id)).where(Ingredient.user_id == user.id))
     if total >= MAX_INGREDIENTS_PER_USER:
         raise HTTPException(
             status_code=400,
-            detail=f"Tu alacena admite máximo {MAX_INGREDIENTS_PER_USER} ingredientes",
+            detail=f"Your pantry holds at most {MAX_INGREDIENTS_PER_USER} ingredients",
         )
     if _name_taken(db, user, payload.name):
-        raise HTTPException(status_code=409, detail="Ese ingrediente ya está en tu inventario")
+        raise HTTPException(status_code=409, detail="That ingredient is already in your pantry")
     ingredient = Ingredient(user_id=user.id, **payload.model_dump())
     db.add(ingredient)
     db.commit()
@@ -73,11 +73,11 @@ def update_ingredient(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Actualiza nombre, cantidad o unidad (solo los campos enviados)."""
+    """Updates name, quantity or unit (only the fields sent)."""
     ingredient = _get_owned(db, user, ingredient_id)
     changes = payload.model_dump(exclude_unset=True, exclude_none=True)
     if "name" in changes and _name_taken(db, user, changes["name"], exclude_id=ingredient.id):
-        raise HTTPException(status_code=409, detail="Ese ingrediente ya está en tu inventario")
+        raise HTTPException(status_code=409, detail="That ingredient is already in your pantry")
     for field, value in changes.items():
         setattr(ingredient, field, value)
     db.commit()

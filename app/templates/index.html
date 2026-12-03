@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title }}</title>
-  <meta name="description" content="Alacena: anota lo que tienes en casa y genera recetas con inteligencia artificial.">
+  <meta name="description" content="Alacena: note what you have at home and get recipes made with AI.">
   <link rel="icon" href="/favicon.ico?v=3" sizes="any">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css?v=3">
+  <link rel="stylesheet" href="/static/styles.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -21,112 +21,112 @@
     <nav id="nav" hidden>
       <span id="whoami"></span>
       <a href="/docs" target="_blank" rel="noopener">API</a>
-      <button id="logout" class="text-btn">Cerrar sesión</button>
+      <button id="logout" class="text-btn">Sign out</button>
     </nav>
   </header>
 
-  <!-- Autenticación -->
+  <!-- Sign in -->
   <main id="auth-view" class="auth">
     <section class="auth-intro">
-      <h1>¿Qué hay en tu alacena?</h1>
-      <p class="lead">Anota los ingredientes que tienes en casa y Alacena te propone una receta con ellos, paso a paso.</p>
+      <h1>What's in your pantry?</h1>
+      <p class="lead">Note the ingredients you have at home and Alacena suggests a recipe that uses them, step by step.</p>
       <div class="example" aria-hidden="true">
         <div class="chips">
-          <span class="chip">arroz <b>500 g</b></span>
-          <span class="chip">huevo <b>4</b></span>
-          <span class="chip">cebolla <b>1</b></span>
-          <span class="chip">plátano maduro <b>2</b></span>
+          <span class="chip">rice <b>500 g</b></span>
+          <span class="chip">egg <b>4</b></span>
+          <span class="chip">onion <b>1</b></span>
+          <span class="chip">ripe plantain <b>2</b></span>
         </div>
-        <p class="example-result">Arroz con huevo y tajadas, en 30 minutos</p>
+        <p class="example-result">Rice with eggs and fried plantain, in 30 minutes</p>
       </div>
     </section>
 
     <section class="auth-box">
       <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="login" role="tab">Iniciar sesión</button>
-        <button class="tab" data-tab="register" role="tab">Crear cuenta</button>
+        <button class="tab active" data-tab="login" role="tab">Sign in</button>
+        <button class="tab" data-tab="register" role="tab">Create account</button>
       </div>
 
       <form id="login-form" class="stack">
-        <label>Usuario o correo <input name="username" required autocomplete="username"></label>
-        <label>Contraseña <input name="password" type="password" required autocomplete="current-password"></label>
-        <button type="submit" class="btn">Iniciar sesión</button>
+        <label>Username or email <input name="username" required autocomplete="username"></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+        <button type="submit" class="btn">Sign in</button>
       </form>
 
       <form id="register-form" class="stack" hidden>
-        <label>Usuario <input name="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" title="Letras, números y guion bajo"></label>
-        <label>Correo <input name="email" type="email" required maxlength="120"></label>
-        <label>Contraseña <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
-        <button type="submit" class="btn">Crear cuenta</button>
+        <label>Username <input name="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores"></label>
+        <label>Email <input name="email" type="email" required maxlength="120"></label>
+        <label>Password <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="At least 8 characters"></label>
+        <button type="submit" class="btn">Create account</button>
       </form>
       <p id="auth-msg" class="msg" role="alert"></p>
     </section>
   </main>
 
-  <!-- Aplicación -->
+  <!-- App -->
   <main id="app-view" class="app" hidden>
     <aside class="pantry">
       <div class="pantry-head">
-        <h2>Tu alacena</h2>
+        <h2>Your pantry</h2>
         <span id="ingredient-count" class="count">0</span>
       </div>
 
       <form id="ingredient-form" class="ingredient-form">
-        <label class="full">Ingrediente <input name="name" placeholder="ej. arroz" required maxlength="50"></label>
-        <label>Cantidad <input name="quantity" type="number" step="any" min="0.01" placeholder="500" required></label>
-        <label>Unidad
+        <label class="full">Ingredient <input name="name" placeholder="e.g. rice" required maxlength="50"></label>
+        <label>Amount <input name="quantity" type="number" step="any" min="0.01" placeholder="500" required></label>
+        <label>Unit
           <select name="unit">
-            <option>unidad</option><option>g</option><option>kg</option><option>ml</option>
-            <option>l</option><option>lb</option><option>taza</option><option>cucharada</option>
-            <option>cucharadita</option><option>pizca</option>
+            <option value="unit">unit</option><option>g</option><option>kg</option><option>ml</option>
+            <option>l</option><option>lb</option><option value="cup">cup</option><option value="tbsp">tablespoon</option>
+            <option value="tsp">teaspoon</option><option value="pinch">pinch</option>
           </select>
         </label>
         <div class="form-actions full">
-          <button type="submit" id="ingredient-submit" class="btn">Agregar ingrediente</button>
-          <button type="button" id="ingredient-cancel" class="btn ghost" hidden>Cancelar</button>
+          <button type="submit" id="ingredient-submit" class="btn">Add ingredient</button>
+          <button type="button" id="ingredient-cancel" class="btn ghost" hidden>Cancel</button>
         </div>
       </form>
       <p id="ingredient-msg" class="msg" role="alert"></p>
 
       <ul id="ingredient-list" class="chips pantry-list"></ul>
-      <p id="ingredient-empty" class="empty">Todavía no hay nada. Agrega lo que tengas en la nevera o la despensa.</p>
+      <p id="ingredient-empty" class="empty">Nothing here yet. Add what you have in the fridge or the cupboard.</p>
     </aside>
 
     <section class="kitchen">
       <form id="generate-form" class="generator">
         <div class="generator-text">
-          <h1 id="greeting">¿Qué cocinamos hoy?</h1>
-          <p>La receta usa solo lo que hay en tu alacena, más agua, sal, pimienta y aceite.</p>
+          <h1 id="greeting">What are we cooking today?</h1>
+          <p>The recipe uses only what's in your pantry, plus water, salt, pepper and oil.</p>
         </div>
         <div class="generator-controls">
-          <label>Porciones <input name="servings" type="number" min="1" max="12" value="2"></label>
-          <label>Comida
+          <label>Servings <input name="servings" type="number" min="1" max="12" value="2"></label>
+          <label>Meal
             <select name="meal_type">
-              <option value="">Cualquiera</option><option>desayuno</option><option>almuerzo</option>
-              <option>cena</option><option>merienda</option><option>postre</option>
+              <option value="">Any</option><option>breakfast</option><option>lunch</option>
+              <option>dinner</option><option>snack</option><option>dessert</option>
             </select>
           </label>
-          <button type="submit" id="generate-btn" class="btn big">Generar receta</button>
+          <button type="submit" id="generate-btn" class="btn big">Generate recipe</button>
         </div>
       </form>
       <p id="generate-msg" class="msg" role="alert"></p>
 
       <div id="latest">
-        <p class="placeholder">Tu próxima receta aparecerá aquí.</p>
+        <p class="placeholder">Your next recipe will show up here.</p>
       </div>
 
       <section class="saved">
         <div class="saved-head">
-          <h2>Recetas guardadas</h2>
+          <h2>Saved recipes</h2>
           <span id="history-count" class="count">0</span>
         </div>
         <div id="history"></div>
-        <p id="history-empty" class="empty">Las recetas que generes se guardan aquí para volver a ellas.</p>
+        <p id="history-empty" class="empty">The recipes you generate are saved here so you can come back to them.</p>
       </section>
     </section>
   </main>
 
-  <footer class="footer">Proyecto final de Tecnologías Web, Universidad Simón Bolívar, 2026-2</footer>
+  <footer class="footer">Final project for Web Technologies, Universidad Simón Bolívar, 2026-2</footer>
 
   <template id="recipe-template">
     <article class="recipe">
@@ -136,21 +136,21 @@
       </header>
       <div class="recipe-body">
         <div class="r-col">
-          <h3>Ingredientes</h3>
+          <h3>Ingredients</h3>
           <ul class="r-ingredients"></ul>
         </div>
         <div class="r-col">
-          <h3>Preparación</h3>
+          <h3>Method</h3>
           <ol class="r-steps"></ol>
         </div>
       </div>
       <footer class="recipe-foot">
-        <div class="stars" role="group" aria-label="Calificar receta"></div>
-        <button class="text-btn danger r-delete">Eliminar receta</button>
+        <div class="stars" role="group" aria-label="Rate recipe"></div>
+        <button class="text-btn danger r-delete">Delete recipe</button>
       </footer>
     </article>
   </template>
 
-  <script src="/static/app.js?v=3"></script>
+  <script src="/static/app.js?v=4"></script>
 </body>
 </html>

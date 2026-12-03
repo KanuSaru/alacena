@@ -1,7 +1,7 @@
-/* Alacena — blanco de cocina, verde albahaca y amarillo yema. Fondos planos. */
+/* Alacena: kitchen white, basil green and yolk yellow. Flat backgrounds. */
 :root {
   --paper: #ffffff;
-  --herb: #eef3ec;      /* panel de la alacena */
+  --herb: #eef3ec;      /* pantry panel */
   --line: #d6e0d3;
   --ink: #1c2a22;
   --muted: #5b6b61;
@@ -23,7 +23,7 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
 h1, h2, h3 { margin: 0; line-height: 1.1; letter-spacing: -0.02em; }
 :focus-visible { outline: 3px solid var(--yolk); outline-offset: 2px; }
 
-/* Barra superior */
+/* Top bar */
 .topbar {
   display: flex; justify-content: space-between; align-items: center;
   padding: 14px 32px; border-bottom: 1px solid var(--line);
@@ -35,7 +35,7 @@ nav a { color: var(--ink); text-decoration: none; }
 nav a:hover { color: var(--basil); }
 #whoami { color: var(--muted); }
 
-/* Controles */
+/* Controls */
 label { display: flex; flex-direction: column; gap: 5px; font-size: .9rem; font-weight: 600; }
 input, select {
   font: inherit; font-weight: 400; padding: 0 12px; height: 44px; min-width: 0; width: 100%;
@@ -58,7 +58,7 @@ input:focus, select:focus { outline: none; border-color: var(--basil); box-shado
 .empty { color: var(--muted); margin: 10px 0 0; }
 .count { font-weight: 700; color: var(--muted); font-size: .95rem; }
 
-/* Chips de ingredientes */
+/* Ingredient chips */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
@@ -111,15 +111,15 @@ input:focus, select:focus { outline: none; border-color: var(--basil); box-shado
 
 .placeholder { color: var(--muted); padding: 40px 0; margin: 0; }
 
-/* Receta */
+/* Recipe */
 .recipe { padding: 30px 0 8px; }
 .recipe-head { margin-bottom: 22px; }
 .recipe-head h2 { font-size: clamp(1.8rem, 3.4vw, 2.5rem); font-weight: 800; margin-bottom: 10px; }
 .r-meta { margin: 0; color: var(--muted); font-weight: 500; display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .r-meta .level { font-weight: 700; }
-.level.fácil { color: var(--basil); }
-.level.media { color: #9a6a00; }
-.level.difícil { color: var(--tomato); }
+.level.easy { color: var(--basil); }
+.level.medium { color: #9a6a00; }
+.level.hard { color: var(--tomato); }
 .recipe-body { display: grid; grid-template-columns: 1fr 1.6fr; gap: 36px; }
 .r-col h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; }
 .r-ingredients { list-style: none; padding: 0; margin: 0; }
@@ -139,7 +139,7 @@ input:focus, select:focus { outline: none; border-color: var(--basil); box-shado
 .stars button.on { color: var(--yolk); }
 .stars button:hover { color: var(--yolk); }
 
-/* Recetas guardadas */
+/* Saved recipes */
 .saved { margin-top: 40px; }
 #history { border-top: 1px solid var(--line); }
 .saved-item { border-bottom: 1px solid var(--line); }

@@ -1,4 +1,4 @@
-"""Conexión a la base de datos con SQLAlchemy 2.0."""
+"""Database connection with SQLAlchemy 2.0."""
 
 import logging
 import time
@@ -17,7 +17,7 @@ def _engine_kwargs(url: str) -> dict:
     if url.startswith("sqlite"):
         kwargs: dict = {"connect_args": {"check_same_thread": False}}
         if url in ("sqlite://", "sqlite:///:memory:"):
-            # Una sola conexión compartida para que la BD en memoria sobreviva (tests)
+            # One shared connection so the in-memory database survives (tests)
             kwargs["poolclass"] = StaticPool
         return kwargs
     return {"pool_pre_ping": True}
@@ -32,7 +32,7 @@ class Base(DeclarativeBase):
 
 
 def get_db():
-    """Dependencia de FastAPI: abre una sesión por petición y la cierra al final."""
+    """FastAPI dependency: opens one session per request and closes it at the end."""
     db = SessionLocal()
     try:
         yield db
@@ -41,8 +41,8 @@ def get_db():
 
 
 def init_db(retries: int = 10, delay: float = 2.0) -> None:
-    """Crea las tablas. Reintenta porque el contenedor de la BD puede tardar en aceptar conexiones."""
-    import app.models  # noqa: F401  (registra los modelos en Base.metadata)
+    """Creates the tables. Retries because the database container can take a while to accept connections."""
+    import app.models  # noqa: F401  (registers the models in Base.metadata)
 
     for attempt in range(1, retries + 1):
         try:
@@ -51,5 +51,5 @@ def init_db(retries: int = 10, delay: float = 2.0) -> None:
         except OperationalError:
             if attempt == retries:
                 raise
-            logger.warning("BD no disponible (intento %s/%s), reintentando...", attempt, retries)
+            logger.warning("Database not available (attempt %s/%s), retrying...", attempt, retries)
             time.sleep(delay)

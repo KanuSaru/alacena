@@ -1,8 +1,8 @@
-"""Límite de peticiones en memoria (ventana deslizante).
+"""In-memory rate limits (sliding window).
 
-Protege el login contra fuerza bruta y la generación de recetas contra el
-abuso de la cuota del LLM. Al correr un solo proceso (WEB_CONCURRENCY=1)
-no hace falta un almacenamiento compartido como Redis.
+Protects the login against brute force and recipe generation against
+abuse of the LLM quota. The app runs a single process (WEB_CONCURRENCY=1),
+so no shared store such as Redis is needed.
 """
 
 import threading
@@ -12,7 +12,7 @@ from collections import defaultdict, deque
 
 class RateLimitExceeded(Exception):
     def __init__(self, retry_after: int):
-        super().__init__(f"Límite alcanzado, reintenta en {retry_after} s")
+        super().__init__(f"Rate limit reached, retry in {retry_after} s")
         self.retry_after = retry_after
 
 
@@ -24,7 +24,7 @@ class RateLimiter:
         self._lock = threading.Lock()
 
     def hit(self, key: str) -> None:
-        """Registra una petición; lanza RateLimitExceeded si se superó el límite."""
+        """Records a request; raises RateLimitExceeded when over the limit."""
         now = time.monotonic()
         with self._lock:
             hits = self._hits[key]
@@ -39,10 +39,10 @@ class RateLimiter:
             self._hits.clear()
 
 
-login_limiter = RateLimiter(max_calls=10, period_seconds=60)          # por IP y por usuario
-register_limiter = RateLimiter(max_calls=5, period_seconds=600)       # por IP
-generate_limiter = RateLimiter(max_calls=5, period_seconds=60)        # por usuario
-generate_daily_limiter = RateLimiter(max_calls=50, period_seconds=86_400)  # por usuario
+login_limiter = RateLimiter(max_calls=10, period_seconds=60)          # per IP and per user
+register_limiter = RateLimiter(max_calls=5, period_seconds=600)       # per IP
+generate_limiter = RateLimiter(max_calls=5, period_seconds=60)        # per user
+generate_daily_limiter = RateLimiter(max_calls=50, period_seconds=86_400)  # per user
 
 ALL_LIMITERS = (login_limiter, register_limiter, generate_limiter, generate_daily_limiter)
 
@@ -53,7 +53,7 @@ def reset_all() -> None:
 
 
 def enforce(limiter: RateLimiter, key: str, message: str) -> None:
-    """Versión para los endpoints: convierte el límite en un HTTP 429."""
+    """For the endpoints: turns the limit into an HTTP 429."""
     from fastapi import HTTPException
 
     try:
