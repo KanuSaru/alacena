@@ -2,7 +2,7 @@
 
 **English** · [Español](README.es.md)
 
-[![tests](https://github.com/KanuSaru/proyecto-recetas/actions/workflows/tests.yml/badge.svg)](https://github.com/KanuSaru/proyecto-recetas/actions/workflows/tests.yml)
+[![tests](https://github.com/KanuSaru/alacena/actions/workflows/tests.yml/badge.svg)](https://github.com/KanuSaru/alacena/actions/workflows/tests.yml)
 
 A web app where you keep track of the ingredients you have at home and an LLM writes a recipe that uses only those. Recipes are saved so you can look them up again, rate them from 1 to 5 stars or delete them.
 

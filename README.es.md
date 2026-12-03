@@ -85,8 +85,8 @@ Requisitos: un VPS con Ubuntu (DigitalOcean, Hetzner, etc.) y un dominio con un 
 curl -fsSL https://get.docker.com | sh
 
 # 2. Clonar y configurar
-git clone https://github.com/USUARIO/proyecto-recetas.git
-cd proyecto-recetas
+git clone https://github.com/KanuSaru/alacena.git
+cd alacena
 cp .env.example .env
 nano .env        # DOMAIN, APP_URL, SECRET_KEY (openssl rand -hex 32), POSTGRES_*, OPENROUTER_API_KEY
 
@@ -140,7 +140,7 @@ Todas están documentadas en [`.env.example`](.env.example). El archivo `.env` e
 ## Estructura
 
 ```
-proyecto-recetas/
+alacena/
 ├── app/
 │   ├── main.py
 │   ├── config.py · database.py · security.py
