@@ -9,6 +9,8 @@ Proyecto final de Tecnologías Web (5916) — Universidad Simón Bolívar, 2026-
 - **Aplicación:** https://recetas-ia-rwzn.onrender.com
 - **Documentación de la API (Swagger):** https://recetas-ia-rwzn.onrender.com/docs
 
+> La demo corre en el plan gratuito de Render, así que la primera petición después de un rato sin uso puede tardar hasta un minuto mientras el servidor despierta.
+
 ## Funcionalidades
 
 | # | Funcionalidad | Endpoint |
