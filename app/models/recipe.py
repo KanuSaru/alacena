@@ -8,6 +8,7 @@ from app.database import Base
 
 
 class Recipe(Base):
+    # The table name stays in Spanish so the production database needs no migration
     __tablename__ = "recetas"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -16,9 +17,10 @@ class Recipe(Base):
     )
     title: Mapped[str] = mapped_column(String(150))
     servings: Mapped[int] = mapped_column(Integer, default=2)
-    # Lista de {"nombre": str, "cantidad": str} tal como la devolvió el LLM (ya validada)
+    # List of {"name": str, "quantity": str} as the LLM returned it, after validation.
+    # Recipes saved before the switch to English use "nombre" and "cantidad" (see schemas/recipe.py).
     ingredients: Mapped[list] = mapped_column(JSON)
-    # Lista ordenada de pasos (str)
+    # Ordered list of steps (str)
     steps: Mapped[list] = mapped_column(JSON)
     time_minutes: Mapped[int] = mapped_column(Integer)
     difficulty: Mapped[str] = mapped_column(String(10))

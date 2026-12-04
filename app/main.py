@@ -18,11 +18,11 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Generador de recetas con IA",
+    title="Alacena: recipes from your pantry",
     description=(
-        "API para gestionar un inventario de ingredientes y generar recetas con un LLM "
-        "(Groq, API compatible con OpenAI). Autentícate con el botón **Authorize** usando tu "
-        "usuario y contraseña."
+        "API to manage a pantry of ingredients and generate recipes with an LLM "
+        "(Groq, through an OpenAI-compatible API). Sign in with the **Authorize** button "
+        "using your username and password."
     ),
     version="1.0.0",
     lifespan=lifespan,
@@ -44,7 +44,7 @@ async def security_headers(request: Request, call_next):
     response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    # Swagger (/docs) carga sus scripts desde un CDN, por eso queda fuera de la CSP
+    # Swagger (/docs) loads its scripts from a CDN, so it is left out of the CSP
     if not request.url.path.startswith(("/docs", "/redoc")):
         response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
     return response
@@ -62,6 +62,6 @@ def favicon():
     return FileResponse(STATIC_DIR / "favicon.ico")
 
 
-@app.get("/health", tags=["Sistema"])
+@app.get("/health", tags=["System"])
 def health():
     return {"status": "ok"}

@@ -15,22 +15,22 @@ from app.security import (
     verify_password,
 )
 
-router = APIRouter(prefix="/api/auth", tags=["Autenticación"])
+router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
 def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "desconocida"
+    return request.client.host if request.client else "unknown"
 
 
 @router.post("/register", response_model=UserOut, status_code=201)
 def register(payload: UserCreate, request: Request, db: Session = Depends(get_db)):
-    """Registra un usuario nuevo."""
-    enforce(register_limiter, f"ip:{_client_ip(request)}", "Demasiados registros desde esta red. Intenta más tarde.")
+    """Registers a new user."""
+    enforce(register_limiter, f"ip:{_client_ip(request)}", "Too many sign-ups from this network. Try again later.")
     exists = db.scalar(
         select(User).where(or_(User.username == payload.username, User.email == payload.email))
     )
     if exists:
-        raise HTTPException(status_code=409, detail="El usuario o el correo ya están registrados")
+        raise HTTPException(status_code=409, detail="That username or email is already registered")
 
     user = User(
         username=payload.username,
@@ -49,21 +49,21 @@ def login(
     form: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
-    """Inicia sesión con usuario (o correo) y contraseña; devuelve un JWT."""
+    """Signs in with username (or email) and password; returns a JWT."""
     identifier = form.username.strip()
-    message = "Demasiados intentos de inicio de sesión. Espera un minuto."
+    message = "Too many sign-in attempts. Wait a minute."
     enforce(login_limiter, f"ip:{_client_ip(request)}", message)
     enforce(login_limiter, f"user:{identifier.lower()}", message)
     user = db.scalar(
         select(User).where(or_(User.username == identifier, User.email == identifier.lower()))
     )
-    # Si el usuario no existe se compara contra un hash ficticio para que el tiempo
-    # de respuesta no revele qué usuarios están registrados.
+    # An unknown user is checked against a dummy hash so the response time
+    # doesn't reveal which users exist.
     hashed = user.hashed_password if user else DUMMY_HASH
     if not verify_password(form.password, hashed) or user is None:
         raise HTTPException(
             status_code=401,
-            detail="Usuario o contraseña incorrectos",
+            detail="Wrong username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
     return Token(access_token=create_access_token(user.id))
@@ -71,5 +71,5 @@ def login(
 
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)):
-    """Devuelve el usuario autenticado."""
+    """Returns the signed-in user."""
     return current_user

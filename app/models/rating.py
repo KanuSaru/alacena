@@ -7,13 +7,14 @@ from app.database import Base
 
 
 class Rating(Base):
+    # Table and constraint names stay in Spanish so the production database needs no migration
     __tablename__ = "calificaciones"
     __table_args__ = (
         CheckConstraint("stars BETWEEN 1 AND 5", name="ck_calificacion_estrellas"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    # unique: una receta tiene como máximo una calificación (la de su dueño)
+    # unique: a recipe has at most one rating (its owner's)
     recipe_id: Mapped[int] = mapped_column(
         ForeignKey("recetas.id", ondelete="CASCADE"), unique=True
     )

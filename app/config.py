@@ -1,4 +1,4 @@
-"""Configuración de la aplicación leída desde variables de entorno (.env)."""
+"""App settings, read from environment variables (.env)."""
 
 import os
 
@@ -15,8 +15,8 @@ class Settings:
         self.secret_key: str = os.getenv("SECRET_KEY", "")
         if not self.secret_key:
             if self.app_env == "production":
-                raise RuntimeError("SECRET_KEY es obligatoria en producción")
-            self.secret_key = "clave-solo-para-desarrollo"
+                raise RuntimeError("SECRET_KEY is required in production")
+            self.secret_key = "development-only-key"
         self.jwt_algorithm: str = "HS256"
         self.access_token_expire_minutes: int = int(
             os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")

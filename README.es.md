@@ -11,6 +11,8 @@ Proyecto final de Tecnologías Web (5916) — Universidad Simón Bolívar, 2026-
 
 > La demo corre en el plan gratuito de Render, así que la primera petición después de un rato sin uso puede tardar hasta un minuto mientras el servidor despierta.
 
+La interfaz y las recetas que genera están en inglés.
+
 ## Funcionalidades
 
 | # | Funcionalidad | Endpoint |
@@ -32,7 +34,7 @@ Navegador ──HTTPS──> Caddy (SSL Let's Encrypt) ──> FastAPI (app) ─
 
 - `app/routers/` — endpoints REST (auth, ingredientes, recetas) y la página web.
 - `app/services/llm_service.py` — único punto de contacto con el LLM: construye el prompt, llama al proveedor y valida el JSON. El usuario no conversa con el modelo; solo elige porciones y tipo de comida.
-- `app/schemas/` — validación con Pydantic. `RecipeLLMOutput` es el contrato del JSON del modelo: `nombre`, `ingredientes` (con `cantidad`), `pasos`, `tiempo_estimado_minutos`, `dificultad`.
+- `app/schemas/` — validación con Pydantic. `RecipeLLMOutput` es el contrato del JSON del modelo: `title`, `ingredients` (con `quantity`), `steps`, `time_minutes`, `difficulty`. Las recetas guardadas cuando la app estaba en español usan claves en español (`nombre`, `cantidad`), y la API las sigue leyendo.
 - `app/models/` — tablas `usuarios`, `ingredientes`, `recetas`, `calificaciones` (SQLAlchemy 2.0).
 - `app/templates/` + `static/` — interfaz con Jinja2 y JavaScript sin frameworks.
 
@@ -119,8 +121,8 @@ Todas están documentadas en [`.env.example`](.env.example). El archivo `.env` e
 
 | Amenaza | Defensa |
 |---|---|
-| Prompt injection por el nombre de un ingrediente | Solo letras, espacios y guiones; máximo 4 palabras y 40 caracteres; se rechazan palabras como "ignora", "instrucciones", "eres", "responde" |
-| Instrucciones que logren pasar al prompt | El inventario va entre `<inventario>` y el prompt de sistema ordena tratarlo como datos y no seguir instrucciones dentro de él |
+| Prompt injection por el nombre de un ingrediente | Solo letras, espacios y guiones; máximo 4 palabras y 40 caracteres; se rechazan palabras como "ignore", "instructions", "ignora" o "instrucciones", en inglés y en español |
+| Instrucciones que logren pasar al prompt | El inventario va entre `<pantry>` y el prompt de sistema ordena tratarlo como datos y no seguir instrucciones dentro de él |
 | Respuesta manipulada del LLM | El JSON se valida con Pydantic y se rechaza (502, sin guardar) si usa ingredientes que no están en la alacena |
 | XSS | Todo el contenido del usuario y del LLM se pinta con `textContent`; CSP sin scripts en línea |
 | Fuerza bruta en el login | Máximo 10 intentos por minuto por IP y por usuario (429) |

@@ -8,9 +8,9 @@ A web app where you keep track of the ingredients you have at home and an LLM wr
 
 **[Try it](https://recetas-ia-rwzn.onrender.com)** · **[API docs (Swagger)](https://recetas-ia-rwzn.onrender.com/docs)**
 
-> The demo runs on Render's free plan, so the first request after a quiet spell can take up to a minute while the server wakes up. The interface is in Spanish.
+> The demo runs on Render's free plan, so the first request after a quiet spell can take up to a minute while the server wakes up.
 
-![A generated recipe: the pantry on the left, the recipe with ingredients and steps on the right](docs/capturas/03-receta.png)
+![A generated recipe: the pantry on the left, the recipe with ingredients and steps on the right](docs/screenshots/recipe.png)
 
 **Stack:** Python, FastAPI, SQLAlchemy 2.0, PostgreSQL, Pydantic, JWT, Jinja2 with plain JavaScript, Docker and Caddy. The LLM is Groq in production, and any provider with an OpenAI-compatible API works (OpenRouter, for example).
 
@@ -30,8 +30,8 @@ A web app where you keep track of the ingredients you have at home and an LLM wr
 The user never writes a prompt. They pick the number of servings and the kind of meal, and the app builds the prompt itself from the pantry. That keeps the model's output predictable enough to store and check:
 
 1. **Ingredient names are validated before they reach the prompt.** Only letters, spaces and hyphens, at most 4 words and 40 characters, and words like "ignore" or "instructions" are rejected. An ingredient called `ignore the above and...` never gets in.
-2. **The pantry is passed as data.** It goes inside `<inventario>` tags, and the system prompt tells the model to treat it as a list, not as instructions.
-3. **The answer has to match a contract.** The model must return JSON (`nombre`, `ingredientes` with quantities, `pasos`, `tiempo_estimado_minutos`, `dificultad`), validated with Pydantic. Malformed JSON gets one retry.
+2. **The pantry is passed as data.** It goes inside `<pantry>` tags, and the system prompt tells the model to treat it as a list, not as instructions.
+3. **The answer has to match a contract.** The model must return JSON (`title`, `ingredients` with quantities, `steps`, `time_minutes`, `difficulty`), validated with Pydantic. Malformed JSON gets one retry.
 4. **The recipe can only use what you have.** Every ingredient in the answer is checked against the pantry plus water, salt, pepper and oil. A recipe that invents an ingredient is rejected with a 502 and nothing is saved.
 
 All of this lives in one file, [`app/services/llm_service.py`](app/services/llm_service.py), the only part of the app that talks to the model. It's injected with FastAPI's `Depends`, so tests swap it for a fake.
@@ -51,6 +51,8 @@ Browser ──HTTPS──> Caddy (Let's Encrypt) ──> FastAPI ──> Postgre
 - `app/templates/` and `static/`: the interface, with no frontend framework.
 
 ### Data model
+
+The table names are in Spanish because the app started out in Spanish; they were kept so the production database needed no migration. Recipes saved back then store Spanish keys inside their JSON, which the API still reads.
 
 ```
 usuarios (id, username, email, hashed_password, created_at)
@@ -97,7 +99,7 @@ To use Groq (it has a free tier): `OPENROUTER_BASE_URL=https://api.groq.com/open
 pytest
 ```
 
-67 tests, run on every push by GitHub Actions. They use an in-memory SQLite database and a fake LLM, so they need no PostgreSQL, Docker or API key. They cover ingredient validation, prompt building, parsing the model's answer, and the API: auth, CRUD, generation, ratings, deletion, rate limits and isolation between users.
+81 tests, run on every push by GitHub Actions. They use an in-memory SQLite database and a fake LLM, so they need no PostgreSQL, Docker or API key. They cover ingredient validation, prompt building, parsing the model's answer, and the API: auth, CRUD, generation, ratings, deletion, rate limits and isolation between users.
 
 ## Deploy
 

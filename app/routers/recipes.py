@@ -11,7 +11,7 @@ from app.schemas.recipe import RatingCreate, RatingOut, RecipeGenerateRequest, R
 from app.security import get_current_user
 from app.services.llm_service import LLMService, LLMServiceError, get_llm_service
 
-router = APIRouter(prefix="/api/recipes", tags=["Recetas"])
+router = APIRouter(prefix="/api/recipes", tags=["Recipes"])
 
 
 def _to_out(recipe: Recipe) -> RecipeOut:
@@ -31,7 +31,7 @@ def _to_out(recipe: Recipe) -> RecipeOut:
 def _get_owned(db: Session, user: User, recipe_id: int) -> Recipe:
     recipe = db.get(Recipe, recipe_id)
     if recipe is None or recipe.user_id != user.id:
-        raise HTTPException(status_code=404, detail="Receta no encontrada")
+        raise HTTPException(status_code=404, detail="Recipe not found")
     return recipe
 
 
@@ -42,16 +42,16 @@ def generate_recipe(
     user: User = Depends(get_current_user),
     llm: LLMService = Depends(get_llm_service),
 ):
-    """Genera una receta con el LLM a partir del inventario actual y la guarda."""
+    """Generates a recipe with the LLM from the current pantry and saves it."""
     options = payload or RecipeGenerateRequest()
-    enforce(generate_limiter, f"user:{user.id}", "Estás generando muy rápido. Espera un minuto.")
-    enforce(generate_daily_limiter, f"user:{user.id}", "Alcanzaste el límite diario de recetas.")
+    enforce(generate_limiter, f"user:{user.id}", "You're generating too fast. Wait a minute.")
+    enforce(generate_daily_limiter, f"user:{user.id}", "You reached the daily recipe limit.")
     ingredients = db.scalars(
         select(Ingredient).where(Ingredient.user_id == user.id).order_by(Ingredient.name)
     ).all()
     if not ingredients:
         raise HTTPException(
-            status_code=400, detail="Agrega al menos un ingrediente antes de generar una receta"
+            status_code=400, detail="Add at least one ingredient before generating a recipe"
         )
 
     try:
@@ -61,12 +61,12 @@ def generate_recipe(
 
     recipe = Recipe(
         user_id=user.id,
-        title=result.nombre,
+        title=result.title,
         servings=options.servings,
-        ingredients=[item.model_dump() for item in result.ingredientes],
-        steps=result.pasos,
-        time_minutes=result.tiempo_estimado_minutos,
-        difficulty=result.dificultad,
+        ingredients=[item.model_dump() for item in result.ingredients],
+        steps=result.steps,
+        time_minutes=result.time_minutes,
+        difficulty=result.difficulty,
         llm_model=getattr(llm, "model", ""),
     )
     db.add(recipe)
@@ -77,7 +77,7 @@ def generate_recipe(
 
 @router.get("", response_model=list[RecipeOut])
 def list_recipes(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """Historial de recetas del usuario, de la más reciente a la más antigua."""
+    """The user's recipe history, newest first."""
     recipes = db.scalars(
         select(Recipe)
         .where(Recipe.user_id == user.id)
@@ -98,7 +98,7 @@ def rate_recipe(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Califica una receta de 1 a 5 estrellas (si ya tenía calificación, la reemplaza)."""
+    """Rates a recipe from 1 to 5 stars (replacing any earlier rating)."""
     recipe = _get_owned(db, user, recipe_id)
     if recipe.rating is None:
         recipe.rating = Rating(user_id=user.id, stars=payload.stars)
@@ -112,7 +112,7 @@ def rate_recipe(
 def delete_recipe(
     recipe_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
-    """Elimina una receta del historial (y su calificación)."""
+    """Deletes a recipe from the history (and its rating)."""
     recipe = _get_owned(db, user, recipe_id)
     db.delete(recipe)
     db.commit()
