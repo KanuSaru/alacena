@@ -21,6 +21,10 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Override .env: an APP_ENV=development or PORT line added for local runs
+      # must not weaken the server or move it off the port Caddy uses.
+      APP_ENV: production
+      PORT: "8000"
     depends_on:
       db:
         condition: service_healthy

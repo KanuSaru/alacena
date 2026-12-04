@@ -70,7 +70,7 @@ usuarios (id, username, email, hashed_password, created_at)
 | Instructions that still reach the prompt | Pantry wrapped in tags and treated as data by the system prompt |
 | A manipulated or hallucinated answer | Pydantic validation and the pantry check; rejected answers are never saved |
 | XSS | User and model content is rendered with `textContent`; CSP without inline scripts |
-| Login brute force | At most 10 attempts per minute per IP and per user (429) |
+| Login brute force | At most 10 attempts per minute per IP and per user (429); the IP comes from the entry your proxy adds to `X-Forwarded-For`, so a client can't fake it |
 | Draining the LLM quota | At most 5 recipes per minute and 50 per day per user |
 | User enumeration | Generic error messages, and a dummy hash comparison so response times match |
 | Reading other users' data (IDOR) | Every query filters by `user_id`; someone else's resource returns 404 |
@@ -89,6 +89,8 @@ echo "APP_ENV=development" >> .env
 uvicorn app.main:app --reload
 ```
 
+The two `echo` lines are only for running on your machine. If the same `.env` later serves `docker compose`, Compose still forces `APP_ENV=production` (and `PORT=8000`) for the app, so `SECRET_KEY` stays mandatory there.
+
 Then open http://localhost:8000 for the app or http://localhost:8000/docs for Swagger.
 
 To use Groq (it has a free tier): `OPENROUTER_BASE_URL=https://api.groq.com/openai/v1`, `OPENROUTER_MODEL=openai/gpt-oss-120b` and your Groq key in `OPENROUTER_API_KEY`. Every setting is described in [`.env.example`](.env.example).
@@ -99,13 +101,15 @@ To use Groq (it has a free tier): `OPENROUTER_BASE_URL=https://api.groq.com/open
 pytest
 ```
 
-81 tests, run on every push by GitHub Actions. They use an in-memory SQLite database and a fake LLM, so they need no PostgreSQL, Docker or API key. They cover ingredient validation, prompt building, parsing the model's answer, and the API: auth, CRUD, generation, ratings, deletion, rate limits and isolation between users.
+84 tests, run on every push by GitHub Actions. They use an in-memory SQLite database and a fake LLM, so they need no PostgreSQL, Docker or API key. They cover ingredient validation, prompt building, parsing the model's answer, and the API: auth, CRUD, generation, ratings, deletion, rate limits and isolation between users.
 
 ## Deploy
 
-**Render (current production):** create a free Postgres database and a Docker web service from this repo in the same region. Set `PORT=8000`, `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY` and the three `OPENROUTER_*` variables, and use `/health` as the health check path.
+**Render (current production):** create a free Postgres database and a Docker web service from this repo in the same region. Set `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY` and the three `OPENROUTER_*` variables, and use `/health` as the health check path. Render sets `PORT` itself and the container listens on it (a `PORT=8000` set by hand also works).
 
 **Your own server:** with Docker installed and a domain pointing at the server, fill in `.env` and run `docker compose up -d --build`. Caddy gets and renews the HTTPS certificate for `DOMAIN` by itself, and the database isn't exposed to the internet. Step-by-step instructions are in the [Spanish README](README.es.md#despliegue-en-vps-con-dominio-y-https-docker-compose).
+
+**Client IP behind a proxy:** the per-IP limits (sign-in, sign-up) read the client's address from `X-Forwarded-For`, counting `TRUSTED_PROXY_HOPS` entries from the right, because the entries on the left are whatever the client sent. The default, `1`, fits both setups above: Render and Caddy each add exactly one entry. Raise it only if another proxy or CDN in front also adds an entry that reaches the app; behind Caddy that also needs Caddy's `trusted_proxies` set for that proxy, since by default Caddy replaces the header with a single entry. `0` ignores the header and uses the connection's address; use it only when no proxy is in front, and note that the Docker image's uvicorn trusts forwarded headers, so `0` there counts the leftmost entry.
 
 ## About
 

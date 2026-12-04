@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.rate_limit import enforce, login_limiter, register_limiter
+from app.rate_limit import client_ip, enforce, login_limiter, register_limiter
 from app.schemas.user import Token, UserCreate, UserOut
 from app.security import (
     DUMMY_HASH,
@@ -18,14 +18,10 @@ from app.security import (
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
-def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
-
-
 @router.post("/register", response_model=UserOut, status_code=201)
 def register(payload: UserCreate, request: Request, db: Session = Depends(get_db)):
     """Registers a new user."""
-    enforce(register_limiter, f"ip:{_client_ip(request)}", "Too many sign-ups from this network. Try again later.")
+    enforce(register_limiter, f"ip:{client_ip(request)}", "Too many sign-ups from this network. Try again later.")
     exists = db.scalar(
         select(User).where(or_(User.username == payload.username, User.email == payload.email))
     )
@@ -52,7 +48,7 @@ def login(
     """Signs in with username (or email) and password; returns a JWT."""
     identifier = form.username.strip()
     message = "Too many sign-in attempts. Wait a minute."
-    enforce(login_limiter, f"ip:{_client_ip(request)}", message)
+    enforce(login_limiter, f"ip:{client_ip(request)}", message)
     enforce(login_limiter, f"user:{identifier.lower()}", message)
     user = db.scalar(
         select(User).where(or_(User.username == identifier, User.email == identifier.lower()))
