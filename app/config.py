@@ -30,5 +30,12 @@ class Settings:
         self.llm_timeout_seconds: float = float(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
         self.app_url: str = os.getenv("APP_URL", "http://localhost:8000")
 
+        # How many reverse proxies sit in front of the app, each appending one
+        # entry to X-Forwarded-For. Render and Caddy each add exactly one.
+        # 0 = no proxy: use the connection's address and ignore the header.
+        self.trusted_proxy_hops: int = int(os.getenv("TRUSTED_PROXY_HOPS", "1"))
+        if self.trusted_proxy_hops < 0:
+            raise RuntimeError("TRUSTED_PROXY_HOPS must be 0 or more")
+
 
 settings = Settings()

@@ -113,6 +113,48 @@ def test_generation_is_limited_per_minute(client, fake_llm):
     assert codes[:5] == [201] * 5 and codes[5] == 429
 
 
+def _register(client, n, forwarded_for):
+    return client.post(
+        "/api/auth/register",
+        json={"username": f"user{n}", "email": f"user{n}@example.com", "password": "safe-password-123"},
+        headers={"X-Forwarded-For": forwarded_for},
+    ).status_code
+
+
+def test_spoofed_forwarded_for_entries_share_the_real_clients_bucket(client):
+    # The proxy appends the real address last; the client controls the rest
+    codes = [_register(client, i, f"10.0.0.{i}, 203.0.113.7") for i in range(6)]
+    assert codes[:5] == [201] * 5 and codes[5] == 429
+    # Another real client (last entry) still has its own counter
+    assert _register(client, 99, "10.0.0.1, 198.51.100.2") == 201
+
+
+def test_client_ip_takes_the_entry_set_by_the_trusted_proxies(monkeypatch):
+    from app.config import settings
+    from app.rate_limit import client_ip
+
+    def request(*forwarded):
+        headers = SimpleNamespace(getlist=lambda name: list(forwarded))
+        return SimpleNamespace(headers=headers, client=SimpleNamespace(host="172.17.0.1"))
+
+    monkeypatch.setattr(settings, "trusted_proxy_hops", 1)
+    assert client_ip(request("1.1.1.1, 2.2.2.2")) == "2.2.2.2"
+    assert client_ip(request("1.1.1.1", "2.2.2.2")) == "2.2.2.2"  # repeated header
+    assert client_ip(request()) == "172.17.0.1"  # no header: the connection's address
+    monkeypatch.setattr(settings, "trusted_proxy_hops", 2)
+    assert client_ip(request("1.1.1.1, 2.2.2.2, 3.3.3.3")) == "2.2.2.2"
+    assert client_ip(request("3.3.3.3")) == "172.17.0.1"  # shorter than expected
+
+
+def test_zero_proxy_hops_ignores_forwarded_for(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "trusted_proxy_hops", 0)
+    # Different last entries, but all from the same connection: one bucket
+    codes = [_register(client, i, f"203.0.113.{i}") for i in range(6)]
+    assert codes[:5] == [201] * 5 and codes[5] == 429
+
+
 # ---------- XSS and headers ----------
 def test_html_in_username_or_ingredient_is_rejected(client):
     res = client.post(

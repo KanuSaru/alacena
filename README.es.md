@@ -59,6 +59,8 @@ echo "APP_ENV=development" >> .env
 uvicorn app.main:app --reload
 ```
 
+Las dos líneas `echo` son solo para ejecutar en tu máquina. Si luego ese mismo `.env` se usa con `docker compose`, Compose fuerza igualmente `APP_ENV=production` (y `PORT=8000`) para la app, así que allí `SECRET_KEY` sigue siendo obligatoria.
+
 Abre http://localhost:8000 (interfaz) o http://localhost:8000/docs (Swagger).
 
 ## Pruebas
@@ -75,7 +77,7 @@ Dentro del contenedor: `docker compose exec app pytest`
 
 1. **New → Postgres** (plan Free) y copia la *Internal Database URL*.
 2. **New → Web Service** desde este repositorio, runtime **Docker**, misma región que la base de datos.
-3. Variables de entorno: `PORT=8000`, `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`.
+3. Variables de entorno: `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`. Render define `PORT` por su cuenta y el contenedor escucha en ese puerto (un `PORT=8000` puesto a mano también funciona).
 4. *Health Check Path*: `/health`. Render construye la imagen con el `Dockerfile` y sirve la app con HTTPS.
 
 Para usar Groq como proveedor del LLM: `OPENROUTER_BASE_URL=https://api.groq.com/openai/v1`, `OPENROUTER_MODEL=openai/gpt-oss-120b` y la API key de Groq en `OPENROUTER_API_KEY`.
@@ -104,6 +106,8 @@ Caddy solicita y renueva el certificado de Let's Encrypt automáticamente para e
 
 Actualizar después de nuevos commits: `git pull && docker compose up -d --build`
 
+**IP del cliente detrás de un proxy:** los límites por IP (inicio de sesión y registro) toman la dirección del cliente de `X-Forwarded-For`, contando `TRUSTED_PROXY_HOPS` entradas desde la derecha, porque las de la izquierda las escribe el propio cliente. El valor por defecto, `1`, sirve para Render y para Caddy: cada uno añade exactamente una entrada. Súbelo solo si otro proxy o CDN delante también añade una entrada que llega a la app; detrás de Caddy eso exige además configurar `trusted_proxies` en Caddy para ese proxy, porque por defecto Caddy reemplaza la cabecera por una sola entrada. `0` ignora la cabecera y usa la dirección de la conexión; úsalo solo sin proxy delante, y ten en cuenta que el uvicorn de la imagen Docker confía en las cabeceras reenviadas, así que allí `0` cuenta la entrada de más a la izquierda.
+
 ## Variables de entorno
 
 Todas están documentadas en [`.env.example`](.env.example). El archivo `.env` está en `.gitignore`: ninguna credencial se versiona.
@@ -116,6 +120,7 @@ Todas están documentadas en [`.env.example`](.env.example). El archivo `.env` e
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Credenciales de PostgreSQL |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_BASE_URL` | Proveedor y modelo del LLM |
 | `LLM_TIMEOUT_SECONDS` | Tiempo máximo de espera al LLM |
+| `TRUSTED_PROXY_HOPS` | Proxies delante de la app (Render o Caddy: `1`; ninguno: `0`); de ahí sale la IP para los límites por IP |
 
 ## Seguridad
 
@@ -125,7 +130,7 @@ Todas están documentadas en [`.env.example`](.env.example). El archivo `.env` e
 | Instrucciones que logren pasar al prompt | El inventario va entre `<pantry>` y el prompt de sistema ordena tratarlo como datos y no seguir instrucciones dentro de él |
 | Respuesta manipulada del LLM | El JSON se valida con Pydantic y se rechaza (502, sin guardar) si usa ingredientes que no están en la alacena |
 | XSS | Todo el contenido del usuario y del LLM se pinta con `textContent`; CSP sin scripts en línea |
-| Fuerza bruta en el login | Máximo 10 intentos por minuto por IP y por usuario (429) |
+| Fuerza bruta en el login | Máximo 10 intentos por minuto por IP y por usuario (429); la IP es la entrada que tu proxy añade a `X-Forwarded-For`, así que el cliente no puede falsearla |
 | Abuso de la cuota del LLM | Máximo 5 recetas por minuto y 50 por día por usuario |
 | Enumeración de usuarios | Mensaje de error genérico y comparación contra un hash ficticio para igualar el tiempo de respuesta |
 | Acceso a datos de otros usuarios (IDOR) | Toda consulta filtra por `user_id`; un recurso ajeno responde 404 |

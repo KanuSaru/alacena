@@ -52,6 +52,26 @@ def reset_all() -> None:
         limiter.reset()
 
 
+def client_ip(request) -> str:
+    """The client's IP for the per-IP limits.
+
+    The leftmost X-Forwarded-For entries are whatever the client sent, so
+    they can't be trusted. Each trusted proxy appends the address it saw, so
+    the entry TRUSTED_PROXY_HOPS places from the right is the real client.
+    Falls back to the connection's address when the header is missing or
+    shorter than expected.
+    """
+    from app.config import settings
+
+    hops = settings.trusted_proxy_hops
+    if hops > 0:
+        header = ",".join(request.headers.getlist("x-forwarded-for"))
+        entries = [entry.strip() for entry in header.split(",") if entry.strip()]
+        if len(entries) >= hops:
+            return entries[-hops]
+    return request.client.host if request.client else "unknown"
+
+
 def enforce(limiter: RateLimiter, key: str, message: str) -> None:
     """For the endpoints: turns the limit into an HTTP 429."""
     from fastapi import HTTPException
