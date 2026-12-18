@@ -105,7 +105,7 @@ pytest
 
 ## Deploy
 
-**Render (current production):** create a free Postgres database and a Docker web service from this repo in the same region. Set `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY` and the three `OPENROUTER_*` variables, and use `/health` as the health check path. Render sets `PORT` itself and the container listens on it (a `PORT=8000` set by hand also works).
+**Render (current production):** create a free Neon Postgres database (Render's free Postgres is deleted after 30 days) and a Docker web service from this repo in a nearby region; use Neon's connection string, with `sslmode=require`, as `DATABASE_URL`. Set `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY` and the three `OPENROUTER_*` variables, and use `/health` as the health check path. Render sets `PORT` itself and the container listens on it (a `PORT=8000` set by hand also works).
 
 **Your own server:** with Docker installed and a domain pointing at the server, fill in `.env` and run `docker compose up -d --build`. Caddy gets and renews the HTTPS certificate for `DOMAIN` by itself, and the database isn't exposed to the internet. Step-by-step instructions are in the [Spanish README](README.es.md#despliegue-en-vps-con-dominio-y-https-docker-compose).
 

@@ -75,8 +75,8 @@ Dentro del contenedor: `docker compose exec app pytest`
 
 ## Despliegue en Render (producción actual)
 
-1. **New → Postgres** (plan Free) y copia la *Internal Database URL*.
-2. **New → Web Service** desde este repositorio, runtime **Docker**, misma región que la base de datos.
+1. Crea una base de datos Postgres gratuita en **Neon** (la Postgres gratuita de Render se borra a los 30 días) y copia su cadena de conexión, con `sslmode=require`.
+2. **New → Web Service** desde este repositorio, runtime **Docker**, en una región cercana a la base de datos.
 3. Variables de entorno: `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`. Render define `PORT` por su cuenta y el contenedor escucha en ese puerto (un `PORT=8000` puesto a mano también funciona).
 4. *Health Check Path*: `/health`. Render construye la imagen con el `Dockerfile` y sirve la app con HTTPS.
 
