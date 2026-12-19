@@ -113,4 +113,4 @@ pytest
 
 ## About
 
-Made by [Erick Donado](https://erickdonado.com) as the final project of the Web Technologies course at Universidad Simón Bolívar (Barranquilla, Colombia), 2026. A technical report in Spanish is in [`docs/`](docs/informe.pdf).
+Made by [Erick Donado](https://erickdonado.com) as the final project of the Web Technologies course at Universidad Simón Bolívar (Barranquilla, Colombia), 2026. A technical report in Spanish is in [`docs/`](docs/report.pdf).

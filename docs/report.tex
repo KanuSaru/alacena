@@ -1,5 +1,5 @@
 % Informe del proyecto final — Tecnologías Web (5916) · Unisimón 2026-2
-% Compilar con: pdflatex informe.tex   (las capturas van en docs/capturas/)
+% Compilar con: pdflatex report.tex   (las capturas van en docs/report-screenshots/)
 \documentclass[10pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
@@ -24,15 +24,15 @@
 \setlist{nosep,leftmargin=1.2em}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
-\graphicspath{{capturas/}}
+\graphicspath{{report-screenshots/}}
 
 \newcommand{\code}[1]{\texttt{\small #1}}
 % Inserta una captura si existe; si no, deja un recuadro con el nombre del archivo
 \newcommand{\captura}[3]{%
   \begin{minipage}[t]{#1}\centering
-    \IfFileExists{capturas/#2}%
+    \IfFileExists{report-screenshots/#2}%
       {\includegraphics[width=\linewidth,height=7.0cm,keepaspectratio]{#2}}%
-      {\fbox{\parbox[c][5.4cm][c]{0.94\linewidth}{\centering\footnotesize capturas/#2}}}%
+      {\fbox{\parbox[c][5.4cm][c]{0.94\linewidth}{\centering\footnotesize report-screenshots/#2}}}%
     \par\vspace{2pt}{\footnotesize #3}
   \end{minipage}}
 
@@ -146,11 +146,11 @@ Un usuario tiene muchos ingredientes y muchas recetas; cada receta tiene como m�
 \vspace{2pt}
 \noindent
 \captura{0.485\linewidth}{01-login.png}{Inicio de sesión / registro (HTTPS y favicon visibles)}\hfill
-\captura{0.485\linewidth}{02-inventario.png}{Inventario de ingredientes (CRUD)}
+\captura{0.485\linewidth}{02-pantry.png}{Inventario de ingredientes (CRUD)}
 
 \vspace{8pt}\noindent
-\captura{0.485\linewidth}{03-receta.png}{Receta generada por el LLM}\hfill
-\captura{0.485\linewidth}{04-historial.png}{Recetario con calificación y eliminación}
+\captura{0.485\linewidth}{03-recipe.png}{Receta generada por el LLM}\hfill
+\captura{0.485\linewidth}{04-history.png}{Recetario con calificación y eliminación}
 
 \vspace{8pt}\noindent
 \captura{\linewidth}{05-swagger.png}{Documentación OpenAPI en \code{/docs}}
